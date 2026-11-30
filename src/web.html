@@ -18,17 +18,16 @@
     .option:hover{border-color:#9aaafa;background:#f8f9ff}.option input{margin-top:5px;accent-color:var(--blue)}.option.correct{border-color:#7bc99b;background:#effaf3}.option.wrong{border-color:#e6a0a0;background:#fff3f3}
     .feedback{margin-top:14px;padding:12px;border-radius:9px}.feedback.ok{background:#effaf3;color:var(--green)}.feedback.no{background:#fff3f3;color:var(--red)}.answer{margin-top:6px;color:var(--muted);white-space:pre-wrap}
     .notice{margin-top:10px;padding:10px 12px;border-radius:8px;background:#fff8e6;color:#76530b}.progress{height:8px;margin:12px 0;overflow:hidden;border-radius:9px;background:#e7ebf3}.progress span{display:block;width:0;height:100%;background:var(--blue);transition:width .2s}
-    .answerArea{width:100%;min-height:120px;padding:12px;border:1px solid var(--border);border-radius:9px;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}.reference{margin-top:12px;padding:12px;border-left:4px solid var(--blue);background:#f7f8fc;white-space:pre-wrap}
     @media(max-width:600px){.card{padding:15px}.question{font-size:18px}}
   </style>
 </head>
 <body>
 <main class="wrap">
   <h1>Java / BES 题库练习</h1>
-  <div class="sub">支持选择题和简答题，支持随机练习、错题回顾和本地保存。</div>
+  <div class="sub">简答题直接显示答案；选择题答对自动进入下一题。</div>
   <section class="card">
     <h2>导入题库</h2>
-    <p class="muted">选择题格式：题号、【单选题/多选题】、题干、<b>#####选项</b>、答案（如 C 或 "A, B"）。<br>简答题格式：题号、【简答题/问答题】、题干和参考答案。题库可直接粘贴原始文本。</p>
+    <p class="muted">选择题格式：题号、【单选题/多选题】、题干、<b>#####选项</b>、答案（如 C 或 "A, B"）。<br>简答题格式：题号、【简答题/问答题】、题干和参考答案。</p>
     <textarea id="source" placeholder="粘贴题库原文……"></textarea>
     <div class="toolbar" style="margin-top:10px">
       <button class="primary" id="importBtn">解析并导入</button>
@@ -47,8 +46,8 @@
     <div class="meta"><span id="counter"></span><span id="type"></span><span id="score"></span></div>
     <div class="question" id="question"></div>
     <div id="options"></div>
-    <div id="textAnswer" class="hidden"><textarea class="answerArea" id="userAnswer" placeholder="在这里输入你的答案……"></textarea></div>
-    <div class="toolbar" style="margin-top:14px"><button class="primary" id="submitBtn">提交答案</button><button id="nextBtn" class="hidden">下一题</button></div>
+    <div id="textReference"></div>
+    <div class="toolbar" style="margin-top:14px"><button id="nextBtn" class="hidden">下一题</button></div>
     <div id="feedback"></div>
   </section>
 </main>
@@ -101,7 +100,7 @@ function parseBank(text){
     let parts=block.split('#####');
     let prompt=parts.shift().replace(/^\d+[、.]\s*/, '').replace(/[【[][^【】\]]+[】\]]/, '').trim();
     let answer=[];
-    const am=block.match(/["“”']\s*([A-D](?:\s*[,，、]\s*[A-D])*)\s*["“”']?\s*$/i);
+    const am=block.match/["“”']\s*([A-D](?:\s*[,，、]\s*[A-D])*)\s*["“”']?\s*$/i;
     if(am)answer=parseAnswer(am[1]);
     else{
       const tm=block.match(/(?:^|\s)([A-D](?:\s*[,，、]\s*[A-D])*)\s*$/m);
@@ -126,29 +125,37 @@ function startRound(){
   if($('shuffle').checked)round.sort(()=>Math.random()-.5);
   index=0;score=0;answered=false;$('feedback').innerHTML='';$('score').textContent='';$('quizCard').classList.remove('hidden');render();
 }
+function next(){index++;render()}
 function render(){
-  if(!round.length){$('question').textContent='当前题型没有题目。';$('options').innerHTML='';$('textAnswer').classList.add('hidden');$('counter').textContent='';$('type').textContent='';$('submitBtn').disabled=true;$('nextBtn').classList.add('hidden');$('progressBar').style.width='0%';return}
-  if(index>=round.length){$('question').textContent=`练习完成！选择题答对 ${score} 道。`;$('options').innerHTML='';$('textAnswer').classList.add('hidden');$('counter').textContent='练习结束';$('type').textContent='';$('submitBtn').disabled=true;$('nextBtn').classList.add('hidden');$('feedback').innerHTML='';$('progressBar').style.width='100%';return}
-  const q=round[index];answered=false;$('submitBtn').disabled=false;$('nextBtn').classList.add('hidden');$('counter').textContent=`第 ${index+1} / ${round.length} 题`;$('type').textContent=`题号 ${q.id} · ${q.kind}`;$('question').textContent=q.prompt;$('feedback').innerHTML='';$('progressBar').style.width=`${index/round.length*100}%`;
-  if(q.type==='choice'){$('textAnswer').classList.add('hidden');$('options').innerHTML=q.options.map((o,i)=>{const letter=q.letters[i];return `<label class="option" data-letter="${letter}"><input type="${q.multi?'checkbox':'radio'}" name="answer" value="${letter}"><span><b>${letter}.</b> ${escapeHtml(o)}</span></label>`}).join('')}
-  else{$('options').innerHTML='';$('textAnswer').classList.remove('hidden');$('userAnswer').value=''}
+  if(!round.length){$('question').textContent='当前题型没有题目。';$('options').innerHTML='';$('textReference').innerHTML='';$('counter').textContent='';$('type').textContent='';$('nextBtn').classList.add('hidden');$('progressBar').style.width='0%';return}
+  if(index>=round.length){$('question').textContent=`练习完成！选择题答对 ${score} 道。`;$('options').innerHTML='';$('textReference').innerHTML='';$('counter').textContent='练习结束';$('type').textContent='';$('nextBtn').classList.add('hidden');$('feedback').innerHTML='';$('progressBar').style.width='100%';return}
+  const q=round[index];answered=false;$('nextBtn').classList.add('hidden');$('counter').textContent=`第 ${index+1} / ${round.length} 题`;$('type').textContent=`题号 ${q.id} · ${q.kind}`;$('question').textContent=q.prompt;$('feedback').innerHTML='';$('progressBar').style.width=`${index/round.length*100}%`;
+  if(q.type==='choice'){
+    $('textReference').innerHTML='';
+    $('options').innerHTML=q.options.map((o,i)=>{const letter=q.letters[i];return `<label class="option" data-letter="${letter}"><input type="${q.multi?'checkbox':'radio'}" name="answer" value="${letter}"><span><b>${letter}.</b> ${escapeHtml(o)}</span></label>`}).join('');
+  }else{
+    $('options').innerHTML='';
+    wrongIds.delete(q.id);
+    $('textReference').innerHTML=`<div class="feedback ok">参考答案：<div class="answer">${escapeHtml(q.reference)}</div></div>`;
+    $('nextBtn').classList.remove('hidden');
+  }
 }
 function submit(){
-  if(answered||!round[index])return;const q=round[index];answered=true;
-  if(q.type==='text'){
-    wrongIds.delete(q.id);$('submitBtn').disabled=true;$('nextBtn').classList.remove('hidden');$('feedback').innerHTML=`<div class="feedback ok">参考答案：<div class="answer">${escapeHtml(q.reference)}</div></div>`;return;
-  }
+  if(answered||!round[index])return;const q=round[index];if(q.type==='text'){next();return}
   const selected=[...document.querySelectorAll('#options input:checked')].map(x=>x.value).sort();
-  if(!selected.length){answered=false;$('feedback').innerHTML='<div class="notice">请先选择答案。</div>';return}
+  if(!selected.length){$('feedback').innerHTML='<div class="notice">请先选择答案。</div>';return}
+  answered=true;
   const correct=[...q.answer].sort();const ok=correct.length>0&&selected.join(',')===correct.join(',');
-  if(ok){score++;wrongIds.delete(q.id)}else wrongIds.add(q.id);
+  if(ok){score++;wrongIds.delete(q.id);next();return}
+  wrongIds.add(q.id);
   document.querySelectorAll('.option').forEach(l=>{const c=l.dataset.letter;if(correct.includes(c))l.classList.add('correct');else if(selected.includes(c))l.classList.add('wrong');l.querySelector('input').disabled=true});
-  $('submitBtn').disabled=true;$('nextBtn').classList.remove('hidden');$('score').textContent=`选择题答对 ${score} 道`;
-  $('feedback').innerHTML=`<div class="feedback ${ok?'ok':'no'}">${ok?'回答正确！':'回答错误。'}${correct.length?`<div class="answer">正确答案：${correct.join('、')}</div>`:'<div class="answer">此题未识别到答案。</div>'}</div>`;
+  $('nextBtn').classList.remove('hidden');$('score').textContent=`选择题答对 ${score} 道`;
+  $('feedback').innerHTML=`<div class="feedback no">回答错误。${correct.length?`<div class="answer">正确答案：${correct.join('、')}</div>`:'<div class="answer">此题未识别到答案。</div>'}</div>`;
 }
 $('importBtn').onclick=()=>{const source=$('source').value.trim();if(!source){showMsg('请先粘贴题库。',false);return}bank=parseBank(source);if(!bank.length){showMsg('没有识别到题目，请检查题库格式。',false);return}wrongIds.clear();const choices=bank.filter(q=>q.type==='choice').length,texts=bank.filter(q=>q.type==='text').length;showMsg(`成功导入 ${choices} 道选择题和 ${texts} 道简答题，共 ${bank.length} 道。`,true);localStorage.setItem('besQuizText',source);startRound()};
 $('sampleBtn').onclick=()=>{$('source').value=sample;showMsg('示例题已载入，点击“解析并导入”。',true)};$('clearBtn').onclick=()=>{$('source').value='';localStorage.removeItem('besQuizText');$('importMsg').classList.add('hidden')};
-$('submitBtn').onclick=submit;$('nextBtn').onclick=()=>{index++;render()};$('restartBtn').onclick=startRound;$('questionType').onchange=startRound;
+$('nextBtn').onclick=next;$('restartBtn').onclick=startRound;$('questionType').onchange=startRound;
+$('options').addEventListener('change',e=>{if(e.target&&e.target.name==='answer'){const q=round[index];if(q&&!q.multi)submit()}});
 window.addEventListener('DOMContentLoaded',()=>{const saved=localStorage.getItem('besQuizText');if(saved)$('source').value=saved});
 </script>
 </body>
